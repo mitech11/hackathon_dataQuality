@@ -3,6 +3,11 @@
 import streamlit as st
 import pandas as pd
 import os
+import sys
+
+# Add project root to path
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+
 from agent.data_quality_agent import DataQualityAgent
 from data_quality.checkers import DataQualityChecker
 from data_quality.correctors import DataCorrector

@@ -23,9 +23,9 @@ class DataCorrector:
         if strategy == 'drop':
             df_corrected = df_corrected.dropna()
         elif strategy == 'fill_forward':
-            df_corrected = df_corrected.fillna(method='ffill')
+            df_corrected = df_corrected.ffill()
         elif strategy == 'fill_backward':
-            df_corrected = df_corrected.fillna(method='bfill')
+            df_corrected = df_corrected.bfill()
         elif strategy == 'fill_empty_string':
             df_corrected = df_corrected.fillna('')
         
@@ -232,8 +232,8 @@ class DataCorrector:
                     # Try to parse with dateutil as fallback
                     if not parsed:
                         try:
-                            from dateutil import parser
-                            dt = parser.parse(date_str)
+                            from dateutil import parser as date_parser
+                            dt = date_parser.parse(date_str)
                             standardized = dt.strftime('%Y-%m-%d')
                             df_corrected.at[idx, col] = standardized
                             corrected_count += 1
