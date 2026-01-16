@@ -115,7 +115,7 @@ def main():
                 df = pd.read_csv(uploaded_file)
                 st.session_state.original_df = df
                 st.success(f"✅ Loaded {len(df)} rows, {len(df.columns)} columns")
-                st.dataframe(df.head(), use_container_width=True)
+                st.dataframe(df.head(), width='stretch')
             except Exception as e:
                 st.error(f"Error loading file: {str(e)}")
     
@@ -140,7 +140,7 @@ def main():
                 st.metric("Duplicate Rows", df.duplicated().sum())
             
             st.subheader("Data Preview")
-            st.dataframe(df, use_container_width=True, height=400)
+            st.dataframe(df, width='stretch', height=400)
             
             st.subheader("Column Information")
             col_info = pd.DataFrame({
@@ -149,7 +149,7 @@ def main():
                 'Non-Null Count': df.count().values,
                 'Null Count': df.isnull().sum().values
             })
-            st.dataframe(col_info, use_container_width=True)
+            st.dataframe(col_info, width='stretch')
         
         with tab2:
             st.header("Data Quality Check")
@@ -166,17 +166,132 @@ def main():
                 st.subheader("Check Results Summary")
                 st.metric("Total Issues Found", check_results['total_issues'])
                 
-                # Detailed results
-                st.subheader("Detailed Results")
+                # Collect all row-level anomalies
+                anomalies_by_row = {}  # {row_index: {column: [anomaly_info]}}
+                
                 for check_type, result in check_results['checks'].items():
-                    with st.expander(f"📌 {check_type.replace('_', ' ').title()}"):
-                        if result.get('total_issues', 0) > 0:
-                            st.warning(f"Found {result['total_issues']} issues")
+                    for issue in result.get('issues', []):
+                        if 'examples' in issue:
+                            # Row-level issues (date, email, phone, city_country)
+                            for example in issue.get('examples', []):
+                                row_idx = example.get('row')
+                                if row_idx is not None:
+                                    if row_idx not in anomalies_by_row:
+                                        anomalies_by_row[row_idx] = {}
+                                    col = issue.get('column', '')
+                                    if 'city' in example and 'country' in example:
+                                        # City/Country mismatch - mark both columns
+                                        # Try to find City and Country columns (case-insensitive)
+                                        city_col = next((c for c in df.columns if c.lower() == 'city'), 'City')
+                                        country_col = next((c for c in df.columns if c.lower() == 'country'), 'Country')
+                                        if city_col in df.columns:
+                                            if city_col not in anomalies_by_row[row_idx]:
+                                                anomalies_by_row[row_idx][city_col] = []
+                                            anomalies_by_row[row_idx][city_col].append({
+                                                'type': issue.get('type', 'anomaly'),
+                                                'reason': example.get('reason', ''),
+                                                'value': example.get('city', '')
+                                            })
+                                        if country_col in df.columns:
+                                            if country_col not in anomalies_by_row[row_idx]:
+                                                anomalies_by_row[row_idx][country_col] = []
+                                            anomalies_by_row[row_idx][country_col].append({
+                                                'type': issue.get('type', 'anomaly'),
+                                                'reason': example.get('reason', ''),
+                                                'value': example.get('country', '')
+                                            })
+                                    else:
+                                        if col and col in df.columns:
+                                            if col not in anomalies_by_row[row_idx]:
+                                                anomalies_by_row[row_idx][col] = []
+                                            anomalies_by_row[row_idx][col].append({
+                                                'type': issue.get('type', 'anomaly'),
+                                                'value': example.get('value', '')
+                                            })
+                        elif 'column' in issue and issue.get('type') in ['null_or_missing']:
+                            # Null/missing values - need to find which rows have nulls
+                            col = issue.get('column')
+                            null_mask = df[col].isnull() | (df[col] == '')
+                            affected_rows = df[null_mask].index.tolist()
+                            for row_idx in affected_rows:
+                                if row_idx not in anomalies_by_row:
+                                    anomalies_by_row[row_idx] = {}
+                                if col not in anomalies_by_row[row_idx]:
+                                    anomalies_by_row[row_idx][col] = []
+                                anomalies_by_row[row_idx][col].append({
+                                    'type': 'null_or_missing',
+                                    'value': 'NULL or EMPTY'
+                                })
+                
+                # Display anomalies in tabular format
+                if anomalies_by_row:
+                    st.subheader("🔴 Anomalies Detected")
+                    st.info(f"Found {len(anomalies_by_row)} rows with anomalies. Affected cells are highlighted in red below.")
+                    
+                    # Create DataFrame with only affected rows
+                    affected_indices = sorted(anomalies_by_row.keys())
+                    anomalies_df = df.loc[affected_indices].copy()
+                    
+                    # Reset index to ensure we have a clean 0-based index for styling
+                    anomalies_df = anomalies_df.reset_index(drop=True)
+                    
+                    # Add a row number column with original indices
+                    anomalies_df.insert(0, 'Row #', affected_indices)
+                    
+                    # Create styled dataframe with highlighted anomalies
+                    def highlight_cells(row):
+                        """Highlight cells with anomalies."""
+                        styles = [''] * len(row)
+                        # Get the original row index from the 'Row #' column
+                        row_idx_pos = row.name  # Position in the filtered dataframe (0-based)
+                        if row_idx_pos < len(affected_indices):
+                            original_row_idx = affected_indices[row_idx_pos]
                             
-                            for issue in result.get('issues', []):
-                                st.json(issue)
-                        else:
-                            st.success("✅ No issues found")
+                            for i, col_name in enumerate(anomalies_df.columns):
+                                if col_name == 'Row #':
+                                    continue
+                                if original_row_idx in anomalies_by_row and col_name in anomalies_by_row[original_row_idx]:
+                                    styles[i] = 'background-color: #ffcccc; font-weight: bold; color: #cc0000'
+                        return styles
+                    
+                    styled_df = anomalies_df.style.apply(highlight_cells, axis=1)
+                    
+                    # Display the styled dataframe
+                    st.dataframe(styled_df, width='stretch', height=400)
+                    
+                    # Show anomaly details below the table
+                    st.subheader("Anomaly Details")
+                    for row_idx in sorted(anomalies_by_row.keys()):
+                        with st.expander(f"Row {row_idx} - {len(anomalies_by_row[row_idx])} column(s) affected"):
+                            for col, anomalies in anomalies_by_row[row_idx].items():
+                                st.markdown(f"**Column: `{col}`**")
+                                for anomaly in anomalies:
+                                    anomaly_type = anomaly.get('type', 'unknown').replace('_', ' ').title()
+                                    value = anomaly.get('value', 'N/A')
+                                    reason = anomaly.get('reason', '')
+                                    
+                                    if reason:
+                                        st.markdown(f"- **Type:** {anomaly_type}")
+                                        st.markdown(f"- **Value:** `{value}`")
+                                        st.markdown(f"- **Issue:** {reason}")
+                                    else:
+                                        st.markdown(f"- **Type:** {anomaly_type}")
+                                        st.markdown(f"- **Value:** `{value}`")
+                                st.markdown("---")
+                else:
+                    st.success("✅ No row-level anomalies found!")
+                
+                # Detailed results (collapsed by default)
+                with st.expander("📊 Detailed Check Results (Technical)"):
+                    for check_type, result in check_results['checks'].items():
+                        with st.expander(f"📌 {check_type.replace('_', ' ').title()}"):
+                            if result.get('total_issues', 0) > 0:
+                                st.warning(f"Found {result['total_issues']} issues")
+                                
+                                for issue in result.get('issues', []):
+                                    st.json(issue)
+                            else:
+                                st.success("✅ No issues found")
         
         with tab3:
             st.header("Apply Corrections")
@@ -241,11 +356,11 @@ def main():
                 
                 with col1:
                     st.markdown("### 📄 Original Data")
-                    st.dataframe(original_df, use_container_width=True, height=400)
+                    st.dataframe(original_df, width='stretch', height=400)
                 
                 with col2:
                     st.markdown("### ✅ Corrected Data")
-                    st.dataframe(corrected_df, use_container_width=True, height=400)
+                    st.dataframe(corrected_df, width='stretch', height=400)
                 
                 # Download corrected data
                 st.subheader("Download Corrected Data")
