@@ -5,6 +5,17 @@ import pandas as pd
 import os
 import sys
 import json
+import logging
+
+# Configure logging
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+    handlers=[
+        logging.StreamHandler(),
+        logging.FileHandler('data_quality.log')
+    ]
+)
 
 # #region agent log
 # Use relative path that works in production
@@ -46,7 +57,7 @@ except Exception as e:
         pass
     # #endregion
     raise
-from data_quality.checkers import DataQualityChecker
+from data_quality.checkers import DataQualityChecker, AgenticDataQualityChecker
 from data_quality.correctors import DataCorrector
 import json
 
@@ -154,17 +165,101 @@ def main():
         with tab2:
             st.header("Data Quality Check")
             
-            if st.button("🔍 Run Quality Checks", type="primary"):
-                with st.spinner("Running quality checks..."):
-                    checker = DataQualityChecker()
-                    check_results = checker.run_all_checks(df)
-                    st.session_state.check_results = check_results
+            # Show disclaimer and options based on LLM key availability
+            if not openai_api_key:
+                st.warning("""
+                ⚠️ **LLM API Key Not Provided**
                 
-                st.success("✅ Quality checks completed!")
+                **Current Mode:** Rule-Based Detection Only
                 
-                # Display results
+                Without an LLM API key, the system will only detect issues using predefined rules:
+                - ✅ Null/missing values
+                - ✅ Date format inconsistencies  
+                - ✅ Email format validation
+                - ✅ Phone number patterns
+                - ✅ Basic city/country mismatches
+                
+                **Limitations:**
+                - ❌ Cannot detect subtle typos or semantic errors
+                - ❌ Cannot discover unknown anomaly patterns
+                - ❌ Limited to hardcoded validation rules
+                
+                **To enable agentic detection:**
+                1. Enter your OpenAI API key in the sidebar
+                2. The system will use multi-stage hybrid detection:
+                   - Stage 1: Fast rule-based checks
+                   - Stage 2: LLM discovers additional anomalies
+                   - Better coverage and accuracy
+                
+                **Cost Estimate:** ~$0.05-0.50 per 100 rows (depending on data complexity)
+                """)
+                
+                if st.button("🔍 Run Quality Checks (Rule-Based Only)", type="primary"):
+                    with st.spinner("Running rule-based quality checks..."):
+                        checker = DataQualityChecker()
+                        check_results = checker.run_all_checks(df)
+                        st.session_state.check_results = check_results
+                        st.session_state.agentic_detection_used = False
+                    
+                    st.success("✅ Quality checks completed (rule-based only)!")
+            else:
+                st.info("""
+                ✅ **Agentic Detection Enabled**
+                
+                The system will use **multi-stage hybrid detection**:
+                1. **Stage 1:** Fast rule-based checks (catches obvious issues)
+                2. **Stage 2:** LLM analysis discovers subtle anomalies and patterns
+                
+                This provides better coverage and can find issues that rule-based checks miss.
+                """)
+                
+                if st.button("🔍 Run Quality Checks (Agentic)", type="primary"):
+                    with st.spinner("Running agentic quality checks (this may take a moment)..."):
+                        try:
+                            from langchain_openai import ChatOpenAI
+                            llm = ChatOpenAI(
+                                model="gpt-4o-mini",
+                                temperature=0,
+                                openai_api_key=openai_api_key
+                            )
+                            checker = AgenticDataQualityChecker(llm=llm)
+                            check_results = checker.run_all_checks(df)
+                            st.session_state.check_results = check_results
+                            st.session_state.agentic_detection_used = True
+                        except Exception as e:
+                            st.error(f"❌ Error during agentic detection: {str(e)}")
+                            st.info("Falling back to rule-based detection...")
+                            checker = DataQualityChecker()
+                            check_results = checker.run_all_checks(df)
+                            st.session_state.check_results = check_results
+                            st.session_state.agentic_detection_used = False
+                    
+                    if st.session_state.get('agentic_detection_used', False):
+                        st.success("✅ Agentic quality checks completed!")
+                    else:
+                        st.warning("⚠️ Agentic detection failed, used rule-based only.")
+            
+            # Display results if available
+            if st.session_state.get('check_results') is not None:
+                check_results = st.session_state.check_results
+                
                 st.subheader("Check Results Summary")
-                st.metric("Total Issues Found", check_results['total_issues'])
+                
+                # Show detection mode
+                if st.session_state.get('agentic_detection_used', False):
+                    llm_issues = check_results.get('checks', {}).get('llm_discovered', {}).get('total_issues', 0)
+                    rule_issues = check_results['total_issues'] - llm_issues
+                    col1, col2, col3 = st.columns(3)
+                    with col1:
+                        st.metric("Total Issues Found", check_results['total_issues'])
+                    with col2:
+                        st.metric("Rule-Based Issues", rule_issues)
+                    with col3:
+                        st.metric("LLM-Discovered Issues", llm_issues)
+                    st.caption("🤖 Agentic detection was used")
+                else:
+                    st.metric("Total Issues Found", check_results['total_issues'])
+                    st.caption("📋 Rule-based detection only")
                 
                 # Collect all row-level anomalies
                 anomalies_by_row = {}  # {row_index: {column: [anomaly_info]}}
@@ -206,7 +301,8 @@ def main():
                                                 anomalies_by_row[row_idx][col] = []
                                             anomalies_by_row[row_idx][col].append({
                                                 'type': issue.get('type', 'anomaly'),
-                                                'value': example.get('value', '')
+                                                'value': example.get('value', ''),
+                                                'reason': example.get('reason', example.get('description', ''))  # Handle both reason and description
                                             })
                         elif 'column' in issue and issue.get('type') in ['null_or_missing']:
                             # Null/missing values - need to find which rows have nulls
@@ -268,7 +364,7 @@ def main():
                                 for anomaly in anomalies:
                                     anomaly_type = anomaly.get('type', 'unknown').replace('_', ' ').title()
                                     value = anomaly.get('value', 'N/A')
-                                    reason = anomaly.get('reason', '')
+                                    reason = anomaly.get('reason', anomaly.get('description', ''))  # Handle both reason and description
                                     
                                     if reason:
                                         st.markdown(f"- **Type:** {anomaly_type}")
@@ -307,8 +403,17 @@ def main():
             if st.button("🚀 Run Agentic Correction", type="primary"):
                 with st.spinner("Agent is processing your data..."):
                     try:
+                        # Use existing check_results if available to avoid duplicate detection
+                        existing_check_results = st.session_state.get('check_results')
+                        if existing_check_results:
+                            st.info("ℹ️ Reusing existing quality check results (skipping duplicate detection)")
+                        
                         agent = DataQualityAgent(openai_api_key=openai_api_key)
-                        results = agent.process(df, openai_api_key=openai_api_key)
+                        results = agent.process(
+                            df, 
+                            openai_api_key=openai_api_key,
+                            check_results=existing_check_results  # Pass existing results to skip detection
+                        )
                         st.session_state.results = results
                         st.session_state.corrected_df = results['corrected_df']
                         st.session_state.agent = agent

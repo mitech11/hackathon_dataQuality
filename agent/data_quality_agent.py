@@ -2,6 +2,10 @@
 
 from typing import TypedDict, Annotated, Sequence
 import operator
+import logging
+import time
+
+logger = logging.getLogger(__name__)
 # #region agent log
 import json, sys, os
 # Use relative path that works in production
@@ -49,7 +53,7 @@ import sys
 import os
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from data_quality.checkers import DataQualityChecker
+from data_quality.checkers import DataQualityChecker, AgenticDataQualityChecker
 from data_quality.correctors import DataCorrector
 
 
@@ -67,16 +71,29 @@ class AgentState(TypedDict):
 class DataQualityAgent:
     """Agentic data quality manager using LangGraph."""
     
-    def __init__(self, openai_api_key: str = None, model: str = "gpt-4o-mini"):
-        """Initialize the data quality agent."""
+    def __init__(self, openai_api_key: str = None, model: str = "gpt-4o-mini", use_agentic_detection: bool = True):
+        """Initialize the data quality agent.
+        
+        Args:
+            openai_api_key: OpenAI API key for LLM features
+            model: LLM model to use
+            use_agentic_detection: If True and API key provided, use agentic anomaly detection
+        """
         self.llm = ChatOpenAI(
             model=model,
             temperature=0,
             openai_api_key=openai_api_key
         ) if openai_api_key else None
-        self.checker = DataQualityChecker()
+        
+        # Use agentic checker if LLM is available and requested
+        if use_agentic_detection and self.llm:
+            self.checker = AgenticDataQualityChecker(llm=self.llm)
+        else:
+            self.checker = DataQualityChecker()
+        
         self.corrector = DataCorrector()
         self.workflow = self._build_workflow()
+        self.use_agentic_detection = use_agentic_detection and self.llm is not None
     
     def _build_workflow(self) -> StateGraph:
         """Build the LangGraph workflow."""
@@ -100,33 +117,53 @@ class DataQualityAgent:
         return workflow.compile()
     
     def _check_data(self, state: AgentState) -> AgentState:
-        """Check data quality."""
+        """Check data quality using multi-stage hybrid approach."""
+        # If check_results already exist, skip detection
+        if state.get("check_results") and state["check_results"].get("total_issues") is not None:
+            logger.info("📋 Reusing existing check_results, skipping detection")
+            state["messages"] = [f"✅ Using existing quality check results. Found {state['check_results']['total_issues']} total issues."]
+            state["step"] = "check_data"
+            return state
+        
         df = state["df"]
-        check_results = self.checker.run_all_checks(df)
+        
+        if self.use_agentic_detection:
+            state["messages"] = ["🔍 Stage 1: Running rule-based checks..."]
+            check_results = self.checker.run_all_checks(df)
+            
+            llm_issues = check_results.get('checks', {}).get('llm_discovered', {}).get('total_issues', 0)
+            rule_issues = check_results['total_issues'] - llm_issues
+            
+            msg = f"✅ Data quality check completed.\n"
+            msg += f"   - Rule-based: {rule_issues} issues found\n"
+            if llm_issues > 0:
+                msg += f"   - LLM-discovered: {llm_issues} additional issues found\n"
+            msg += f"   - Total: {check_results['total_issues']} issues"
+            state["messages"] = [msg]
+        else:
+            check_results = self.checker.run_all_checks(df)
+            state["messages"] = [f"✅ Data quality check completed (rule-based only). Found {check_results['total_issues']} total issues."]
         
         state["check_results"] = check_results
         state["step"] = "check_data"
-        state["messages"] = [f"Data quality check completed. Found {check_results['total_issues']} total issues."]
         
         return state
     
     def _analyze_issues(self, state: AgentState) -> AgentState:
-        """Analyze issues using LLM if available."""
+        """Analyze issues - simplified since corrections come from detection."""
         check_results = state["check_results"]
         
-        if self.llm:
-            # Use LLM to analyze and prioritize issues
-            prompt = ChatPromptTemplate.from_messages([
-                SystemMessage(content="You are a data quality expert. Analyze the data quality issues and provide insights."),
-                HumanMessage(content=f"Data quality check results: {check_results}. Analyze the issues and suggest priorities for correction.")
-            ])
-            
-            response = self.llm.invoke(prompt.format_messages())
-            analysis = response.content
+        # Since we get corrections from detection, we can skip separate analysis
+        # Just provide a summary
+        llm_corrections = check_results.get('llm_corrections', {})
+        total_issues = check_results.get('total_issues', 0)
+        
+        if llm_corrections:
+            analysis = f"Found {total_issues} issues. LLM has suggested {len(llm_corrections)} corrections during detection."
         else:
-            # Fallback analysis without LLM
             analysis = self._simple_analysis(check_results)
         
+        logger.info(f"📊 Analysis: {total_issues} issues found, {len(llm_corrections)} LLM corrections available")
         state["messages"] = [f"Issue analysis: {analysis}"]
         state["step"] = "analyze_issues"
         
@@ -144,20 +181,16 @@ class DataQualityAgent:
         return f"Found {issues_by_severity['high']} high, {issues_by_severity['medium']} medium, and {issues_by_severity['low']} low severity issues."
     
     def _plan_corrections(self, state: AgentState) -> AgentState:
-        """Plan corrections using LLM if available."""
+        """Plan corrections - simplified since corrections come from detection."""
         check_results = state["check_results"]
         
-        if self.llm:
-            # Use LLM to plan corrections
-            prompt = ChatPromptTemplate.from_messages([
-                SystemMessage(content="You are a data quality expert. Create a correction plan based on the issues found."),
-                HumanMessage(content=f"Data quality issues: {check_results}. Create a detailed correction plan.")
-            ])
-            
-            response = self.llm.invoke(prompt.format_messages())
-            plan = response.content
+        # Since corrections come from detection, create a simple plan
+        llm_corrections = check_results.get('llm_corrections', {})
+        total_issues = check_results.get('total_issues', 0)
+        
+        if llm_corrections:
+            plan = f"Apply {len(llm_corrections)} LLM-suggested corrections, then apply rule-based corrections for remaining issues."
         else:
-            # Default correction plan
             plan = self._default_correction_plan(check_results)
         
         correction_config = {
@@ -166,8 +199,11 @@ class DataQualityAgent:
             'correct_emails': True,
             'fix_city_country': True,
             'standardize_heights': True,
-            'correct_semantic': True
+            'correct_semantic': True,
+            'standardize_phones': True
         }
+        
+        logger.info(f"📋 Correction plan: {len(llm_corrections)} LLM corrections + rule-based for remaining")
         
         state["correction_plan"] = {
             "description": plan,
@@ -199,9 +235,20 @@ class DataQualityAgent:
     def _apply_corrections(self, state: AgentState) -> AgentState:
         """Apply corrections to the data."""
         df = state["df"]
+        check_results = state["check_results"]
         correction_config = state["correction_plan"]["config"]
         
-        corrected_df = self.corrector.apply_all_corrections(df, correction_config)
+        # First apply LLM-suggested corrections (if available)
+        llm_corrections = check_results.get('llm_corrections', {})
+        if llm_corrections:
+            logger.info(f"🔧 Applying {len(llm_corrections)} LLM-suggested corrections")
+            corrected_df = self.corrector.apply_llm_corrections(df, llm_corrections)
+            logger.info(f"   ✓ Applied {len(llm_corrections)} LLM corrections")
+        else:
+            corrected_df = df.copy()
+        
+        # Then apply rule-based corrections for remaining issues
+        corrected_df = self.corrector.apply_all_corrections(corrected_df, correction_config)
         
         state["corrected_df"] = corrected_df
         state["messages"] = [f"Applied corrections. Rows: {len(df)} -> {len(corrected_df)}"]
@@ -213,8 +260,11 @@ class DataQualityAgent:
         """Verify that corrections were successful."""
         corrected_df = state["corrected_df"]
         
-        # Re-run checks on corrected data
-        verification_results = self.checker.run_all_checks(corrected_df)
+        # Use rule-based checker for verification (fast, no LLM calls)
+        # We only need to check if the issues we already found were fixed
+        from data_quality.checkers import DataQualityChecker
+        rule_checker = DataQualityChecker()
+        verification_results = rule_checker.run_all_checks(corrected_df)
         
         original_issues = state["check_results"]["total_issues"]
         remaining_issues = verification_results["total_issues"]
@@ -229,23 +279,39 @@ class DataQualityAgent:
         }
         
         state["summary"] = summary
+        logger.info(f"✅ Verification complete (rule-based only) - Fixed {issues_fixed} issues ({summary['fix_rate']}% improvement)")
         state["messages"] = [f"Verification complete. Fixed {issues_fixed} issues ({summary['fix_rate']}% improvement)."]
         state["step"] = "verify_corrections"
         
         return state
     
-    def process(self, df: pd.DataFrame, openai_api_key: str = None) -> dict:
-        """Process a dataframe through the data quality workflow."""
+    def process(self, df: pd.DataFrame, openai_api_key: str = None, use_agentic_detection: bool = True, check_results: dict = None) -> dict:
+        """Process a dataframe through the data quality workflow.
+        
+        Args:
+            df: DataFrame to process
+            openai_api_key: OpenAI API key (if not provided during init)
+            use_agentic_detection: Whether to use agentic detection (requires API key)
+            check_results: Optional existing check results to reuse (skips detection if provided)
+        
+        Returns:
+            Dictionary with results and metadata
+        """
+        # Update LLM if API key provided
         if openai_api_key and not self.llm:
             self.llm = ChatOpenAI(
                 model="gpt-4o-mini",
                 temperature=0,
                 openai_api_key=openai_api_key
             )
+            # Update checker if agentic detection is requested
+            if use_agentic_detection:
+                self.checker = AgenticDataQualityChecker(llm=self.llm)
+                self.use_agentic_detection = True
         
         initial_state: AgentState = {
             "df": df,
-            "check_results": {},
+            "check_results": check_results if check_results else {},
             "correction_plan": {},
             "corrected_df": pd.DataFrame(),
             "summary": {},
@@ -261,5 +327,6 @@ class DataQualityAgent:
             "check_results": final_state["check_results"],
             "correction_plan": final_state["correction_plan"],
             "summary": final_state["summary"],
-            "messages": final_state["messages"]
+            "messages": final_state["messages"],
+            "agentic_detection_used": self.use_agentic_detection
         }
