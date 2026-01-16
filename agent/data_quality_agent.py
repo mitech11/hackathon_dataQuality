@@ -2,10 +2,25 @@
 
 from typing import TypedDict, Annotated, Sequence
 import operator
-from langgraph.graph import StateGraph, END
+# #region agent log
+import json, sys, os; log_path = '/Users/mib/MIB/CB/Projects/hackathon_dataQuality/.cursor/debug.log'; os.makedirs(os.path.dirname(log_path), exist_ok=True); log_data = {'sessionId': 'debug-session', 'runId': 'run1', 'hypothesisId': 'A', 'location': 'data_quality_agent.py:5', 'message': 'Before langgraph import - checking Python env', 'data': {'python_executable': sys.executable, 'python_version': sys.version, 'sys_path': sys.path[:3], 'virtual_env': os.environ.get('VIRTUAL_ENV', 'None')}, 'timestamp': int(__import__('time').time() * 1000)}; open(log_path, 'a').write(json.dumps(log_data) + '\n')
+# #endregion
+try:
+    from langgraph.graph import StateGraph, END
+    # #region agent log
+    log_data = {'sessionId': 'debug-session', 'runId': 'run1', 'hypothesisId': 'A', 'location': 'data_quality_agent.py:8', 'message': 'langgraph import successful', 'data': {'imported': True}, 'timestamp': int(__import__('time').time() * 1000)}; open(log_path, 'a').write(json.dumps(log_data) + '\n')
+    # #endregion
+except ModuleNotFoundError as e:
+    # #region agent log
+    log_data = {'sessionId': 'debug-session', 'runId': 'run1', 'hypothesisId': 'A', 'location': 'data_quality_agent.py:10', 'message': 'langgraph import failed', 'data': {'error': str(e), 'error_type': type(e).__name__}, 'timestamp': int(__import__('time').time() * 1000)}; open(log_path, 'a').write(json.dumps(log_data) + '\n')
+    # #endregion
+    # #region agent log
+    import subprocess; pip_list = subprocess.run([sys.executable, '-m', 'pip', 'list'], capture_output=True, text=True).stdout; log_data = {'sessionId': 'debug-session', 'runId': 'run1', 'hypothesisId': 'B', 'location': 'data_quality_agent.py:12', 'message': 'Installed packages check', 'data': {'pip_list': pip_list[:500]}, 'timestamp': int(__import__('time').time() * 1000)}; open(log_path, 'a').write(json.dumps(log_data) + '\n')
+    # #endregion
+    raise
 from langchain_openai import ChatOpenAI
-from langchain.prompts import ChatPromptTemplate
-from langchain.schema import HumanMessage, SystemMessage
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.messages import HumanMessage, SystemMessage
 import pandas as pd
 import sys
 import os

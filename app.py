@@ -4,11 +4,28 @@ import streamlit as st
 import pandas as pd
 import os
 import sys
+import json
+
+# #region agent log
+log_path = '/Users/mib/MIB/CB/Projects/hackathon_dataQuality/.cursor/debug.log'; os.makedirs(os.path.dirname(log_path), exist_ok=True); log_data = {'sessionId': 'debug-session', 'runId': 'run1', 'hypothesisId': 'C', 'location': 'app.py:11', 'message': 'Streamlit app startup - Python env check', 'data': {'python_executable': sys.executable, 'python_version': sys.version.split()[0], 'virtual_env': os.environ.get('VIRTUAL_ENV', 'None'), 'path_env': os.environ.get('PATH', '')[:200]}, 'timestamp': int(__import__('time').time() * 1000)}; open(log_path, 'a').write(json.dumps(log_data) + '\n')
+# #endregion
 
 # Add project root to path
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
-from agent.data_quality_agent import DataQualityAgent
+# #region agent log
+log_path = '/Users/mib/MIB/CB/Projects/hackathon_dataQuality/.cursor/debug.log'; log_data = {'sessionId': 'debug-session', 'runId': 'run1', 'hypothesisId': 'D', 'location': 'app.py:18', 'message': 'Before importing DataQualityAgent', 'data': {'sys_path_length': len(sys.path), 'project_root': os.path.dirname(os.path.abspath(__file__))}, 'timestamp': int(__import__('time').time() * 1000)}; open(log_path, 'a').write(json.dumps(log_data) + '\n')
+# #endregion
+try:
+    from agent.data_quality_agent import DataQualityAgent
+    # #region agent log
+    log_path = '/Users/mib/MIB/CB/Projects/hackathon_dataQuality/.cursor/debug.log'; log_data = {'sessionId': 'debug-session', 'runId': 'run1', 'hypothesisId': 'D', 'location': 'app.py:21', 'message': 'DataQualityAgent import successful', 'data': {'imported': True}, 'timestamp': int(__import__('time').time() * 1000)}; open(log_path, 'a').write(json.dumps(log_data) + '\n')
+    # #endregion
+except Exception as e:
+    # #region agent log
+    log_path = '/Users/mib/MIB/CB/Projects/hackathon_dataQuality/.cursor/debug.log'; log_data = {'sessionId': 'debug-session', 'runId': 'run1', 'hypothesisId': 'D', 'location': 'app.py:24', 'message': 'DataQualityAgent import failed', 'data': {'error': str(e), 'error_type': type(e).__name__, 'traceback': __import__('traceback').format_exc()[:500]}, 'timestamp': int(__import__('time').time() * 1000)}; open(log_path, 'a').write(json.dumps(log_data) + '\n')
+    # #endregion
+    raise
 from data_quality.checkers import DataQualityChecker
 from data_quality.correctors import DataCorrector
 import json
