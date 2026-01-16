@@ -351,6 +351,7 @@ def main():
                 corrected_df = st.session_state.corrected_df
                 
                 st.subheader("Before vs After")
+                st.info("🟢 Green highlighted cells in the corrected data show corrections made")
                 
                 col1, col2 = st.columns(2)
                 
@@ -360,7 +361,42 @@ def main():
                 
                 with col2:
                     st.markdown("### ✅ Corrected Data")
-                    st.dataframe(corrected_df, width='stretch', height=400)
+                    
+                    # Find which cells were corrected by comparing original and corrected dataframes
+                    corrected_cells = set()
+                    for idx in original_df.index:
+                        if idx in corrected_df.index:
+                            for col in original_df.columns:
+                                if col in corrected_df.columns:
+                                    original_val = original_df.at[idx, col]
+                                    corrected_val = corrected_df.at[idx, col]
+                                    # Check if value changed (handling NaN and None)
+                                    if pd.isna(original_val) and pd.isna(corrected_val):
+                                        continue
+                                    if str(original_val) != str(corrected_val):
+                                        corrected_cells.add((idx, col))
+                    
+                    # Create styled dataframe with green highlighting for corrected cells
+                    corrected_df_styled = corrected_df.copy()
+                    # Keep track of original indices before resetting
+                    original_indices = corrected_df.index.tolist()
+                    corrected_df_styled = corrected_df_styled.reset_index(drop=True)
+                    
+                    def highlight_corrected_cells(row):
+                        """Highlight cells that were corrected."""
+                        styles = [''] * len(row)
+                        row_pos = row.name  # Position in the reset dataframe (0-based)
+                        
+                        if row_pos < len(original_indices):
+                            original_row_idx = original_indices[row_pos]
+                            
+                            for i, col_name in enumerate(corrected_df_styled.columns):
+                                if (original_row_idx, col_name) in corrected_cells:
+                                    styles[i] = 'background-color: #ccffcc; font-weight: bold; color: #006600'
+                        return styles
+                    
+                    styled_corrected_df = corrected_df_styled.style.apply(highlight_corrected_cells, axis=1)
+                    st.dataframe(styled_corrected_df, width='stretch', height=400)
                 
                 # Download corrected data
                 st.subheader("Download Corrected Data")
