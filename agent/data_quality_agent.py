@@ -3,19 +3,42 @@
 from typing import TypedDict, Annotated, Sequence
 import operator
 # #region agent log
-import json, sys, os; log_path = '/Users/mib/MIB/CB/Projects/hackathon_dataQuality/.cursor/debug.log'; os.makedirs(os.path.dirname(log_path), exist_ok=True); log_data = {'sessionId': 'debug-session', 'runId': 'run1', 'hypothesisId': 'A', 'location': 'data_quality_agent.py:5', 'message': 'Before langgraph import - checking Python env', 'data': {'python_executable': sys.executable, 'python_version': sys.version, 'sys_path': sys.path[:3], 'virtual_env': os.environ.get('VIRTUAL_ENV', 'None')}, 'timestamp': int(__import__('time').time() * 1000)}; open(log_path, 'a').write(json.dumps(log_data) + '\n')
+import json, sys, os
+# Use relative path that works in production
+log_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), '.cursor')
+os.makedirs(log_dir, exist_ok=True)
+log_path = os.path.join(log_dir, 'debug.log')
+try:
+    log_data = {'sessionId': 'debug-session', 'runId': 'run1', 'hypothesisId': 'A', 'location': 'data_quality_agent.py:5', 'message': 'Before langgraph import - checking Python env', 'data': {'python_executable': sys.executable, 'python_version': sys.version, 'sys_path': sys.path[:3], 'virtual_env': os.environ.get('VIRTUAL_ENV', 'None')}, 'timestamp': int(__import__('time').time() * 1000)}
+    open(log_path, 'a').write(json.dumps(log_data) + '\n')
+except Exception:
+    pass  # Silently fail if logging doesn't work
 # #endregion
 try:
     from langgraph.graph import StateGraph, END
     # #region agent log
-    log_data = {'sessionId': 'debug-session', 'runId': 'run1', 'hypothesisId': 'A', 'location': 'data_quality_agent.py:8', 'message': 'langgraph import successful', 'data': {'imported': True}, 'timestamp': int(__import__('time').time() * 1000)}; open(log_path, 'a').write(json.dumps(log_data) + '\n')
+    try:
+        log_data = {'sessionId': 'debug-session', 'runId': 'run1', 'hypothesisId': 'A', 'location': 'data_quality_agent.py:8', 'message': 'langgraph import successful', 'data': {'imported': True}, 'timestamp': int(__import__('time').time() * 1000)}
+        open(log_path, 'a').write(json.dumps(log_data) + '\n')
+    except Exception:
+        pass
     # #endregion
 except ModuleNotFoundError as e:
     # #region agent log
-    log_data = {'sessionId': 'debug-session', 'runId': 'run1', 'hypothesisId': 'A', 'location': 'data_quality_agent.py:10', 'message': 'langgraph import failed', 'data': {'error': str(e), 'error_type': type(e).__name__}, 'timestamp': int(__import__('time').time() * 1000)}; open(log_path, 'a').write(json.dumps(log_data) + '\n')
+    try:
+        log_data = {'sessionId': 'debug-session', 'runId': 'run1', 'hypothesisId': 'A', 'location': 'data_quality_agent.py:10', 'message': 'langgraph import failed', 'data': {'error': str(e), 'error_type': type(e).__name__}, 'timestamp': int(__import__('time').time() * 1000)}
+        open(log_path, 'a').write(json.dumps(log_data) + '\n')
+    except Exception:
+        pass
     # #endregion
     # #region agent log
-    import subprocess; pip_list = subprocess.run([sys.executable, '-m', 'pip', 'list'], capture_output=True, text=True).stdout; log_data = {'sessionId': 'debug-session', 'runId': 'run1', 'hypothesisId': 'B', 'location': 'data_quality_agent.py:12', 'message': 'Installed packages check', 'data': {'pip_list': pip_list[:500]}, 'timestamp': int(__import__('time').time() * 1000)}; open(log_path, 'a').write(json.dumps(log_data) + '\n')
+    try:
+        import subprocess
+        pip_list = subprocess.run([sys.executable, '-m', 'pip', 'list'], capture_output=True, text=True).stdout
+        log_data = {'sessionId': 'debug-session', 'runId': 'run1', 'hypothesisId': 'B', 'location': 'data_quality_agent.py:12', 'message': 'Installed packages check', 'data': {'pip_list': pip_list[:500]}, 'timestamp': int(__import__('time').time() * 1000)}
+        open(log_path, 'a').write(json.dumps(log_data) + '\n')
+    except Exception:
+        pass
     # #endregion
     raise
 from langchain_openai import ChatOpenAI
