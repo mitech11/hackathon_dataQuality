@@ -1,0 +1,101 @@
+Name,Company,Height,Birth_Date,Job_Start_Date,City,Country,Email
+Stock Trader,AAPL,182 cm,1980-05-20,2005-01-01,New York,USA,trader@apple.com
+Formal Guy,Apple Inc.,180 cm,1982-05-20,2006-01-01,Cupertino,USA,formal@apple.com
+Lost Traveler,Netflix,175 cm,1990-10-10,2015-06-01,Paris,Japan,lost@netflix.com
+Time Traveller,Google,170 cm,2010-01-01,1990-01-01,London,UK,doc@google.com
+Format Fail,Amazon,165 cm,"May 1st, 1985",2010-01-01,Toronto,Canada,format@amazon.ca
+Imperial User,Microsoft,5ft 10in,1988-03-15,2012-07-20,New York,USA,imp@microsoft.com
+,,180 cm,1985-04-04,2010-05-05,Sydney,Australia,jason.bourne@tesla.com
+Typo King,Amazn,172 cm,1995-07-07,2018-09-09,Chicago,Unted States,typo@amazon.com
+Confused Employee,Microsoft,168 cm,1993-02-02,2016-03-03,Tokyo,Japan,confused@google.com
+Bad Email,Netflix,177 cm,1989-11-11,2011-11-11,Miami,USA,john.doe at netflix dot com
+John Smith 0,Apple,166 cm,1976-12-14,1998-05-22,London,UK,john.0@apple.com
+Maria Garcia 1,Amazon,188 cm,1974-04-20,1996-08-01,Tokyo,Japan,maria.1@amazon.com
+David Chen 2,Tesla,172 cm,1999-08-05,2021-11-20,Sydney,Australia,david.2@tesla.com
+Sarah Jones 3,Netflix,161 cm,1985-11-09,2007-02-14,Berlin,Germany,sarah.3@netflix.com
+Michael Brown 4,Google,177 cm,1972-01-30,1994-10-12,Toronto,Canada,michael.4@google.com
+Emily Davis 5,Microsoft,169 cm,1990-06-25,2012-12-04,New York,USA,emily.5@microsoft.com
+James Wilson 6,Apple,183 cm,1983-03-12,2005-07-19,Paris,France,james.6@apple.com
+Linda Martinez 7,Amazon,174 cm,1979-09-22,2001-04-08,London,UK,linda.7@amazon.com
+Robert Taylor 8,Tesla,165 cm,1995-02-17,2017-06-25,Tokyo,Japan,robert.8@tesla.com
+Jennifer White 9,Netflix,189 cm,1988-10-05,2010-01-30,Berlin,Germany,jennifer.9@netflix.com
+John Smith 10,Google,171 cm,1971-05-18,1993-09-02,Sydney,Australia,john.10@google.com
+Maria Garcia 11,Microsoft,181 cm,1996-01-11,2018-04-26,New York,USA,maria.11@microsoft.com
+David Chen 12,Apple,163 cm,1982-12-08,2004-03-22,Paris,France,david.12@apple.com
+Sarah Jones 13,Amazon,175 cm,1975-07-14,1997-11-28,London,UK,sarah.13@amazon.com
+Michael Brown 14,Tesla,186 cm,1992-04-02,2014-08-15,Tokyo,Japan,michael.14@tesla.com
+Emily Davis 15,Netflix,168 cm,1987-10-21,2009-02-04,Berlin,Germany,emily.15@netflix.com
+James Wilson 16,Google,179 cm,1973-08-19,1995-12-02,Toronto,Canada,james.16@google.com
+Linda Martinez 17,Microsoft,170 cm,1980-03-05,2002-07-18,New York,USA,linda.17@microsoft.com
+Robert Taylor 18,Apple,184 cm,1997-11-12,2019-03-27,Paris,France,robert.18@apple.com
+Jennifer White 19,Amazon,176 cm,1981-06-08,2003-10-22,London,UK,jennifer.19@amazon.com
+John Smith 20,Tesla,167 cm,1974-12-24,1996-05-01,Tokyo,Japan,john.20@tesla.com
+Maria Garcia 21,Netflix,187 cm,1986-09-02,2008-01-15,Berlin,Germany,maria.21@netflix.com
+David Chen 22,Google,173 cm,1993-02-15,2015-06-28,Sydney,Australia,david.22@google.com
+Sarah Jones 23,Microsoft,162 cm,1978-05-09,2000-09-21,New York,USA,sarah.23@microsoft.com
+Michael Brown 24,Apple,178 cm,1984-11-20,2006-04-05,Paris,France,michael.24@apple.com
+Emily Davis 25,Amazon,164 cm,1991-01-11,2013-05-26,London,UK,emily.25@amazon.com
+James Wilson 26,Tesla,182 cm,1977-08-19,1999-12-02,Tokyo,Japan,james.26@tesla.com
+Linda Martinez 27,Netflix,173 cm,1980-04-12,2002-08-25,Berlin,Germany,linda.27@netflix.com
+Robert Taylor 28,Google,166 cm,1995-10-05,2017-02-18,Toronto,Canada,robert.28@google.com
+Jennifer White 29,Microsoft,188 cm,1971-12-24,1994-05-01,New York,USA,jennifer.29@microsoft.com
+John Smith 30,Apple,172 cm,1982-06-14,2004-10-27,Paris,France,john.30@apple.com
+Maria Garcia 31,Amazon,161 cm,1998-03-02,2020-07-15,London,UK,maria.31@amazon.com
+David Chen 32,Tesla,177 cm,1975-09-15,1997-01-28,Tokyo,Japan,david.32@tesla.com
+Sarah Jones 33,Netflix,169 cm,1990-11-09,2013-03-24,Berlin,Germany,sarah.33@netflix.com
+Michael Brown 34,Google,183 cm,1973-12-20,1996-05-04,Sydney,Australia,michael.34@google.com
+Emily Davis 35,Microsoft,174 cm,1987-04-25,2009-09-08,New York,USA,emily.35@microsoft.com
+James Wilson 36,Apple,165 cm,1979-10-12,2001-02-24,Paris,France,james.36@apple.com
+Linda Martinez 37,Amazon,189 cm,1994-06-22,2016-10-05,London,UK,linda.37@amazon.com
+Robert Taylor 38,Tesla,171 cm,1981-02-17,2003-06-30,Tokyo,Japan,robert.38@tesla.com
+Jennifer White 39,Netflix,181 cm,1976-11-05,1998-03-20,Berlin,Germany,jennifer.39@netflix.com
+John Smith 40,Google,163 cm,1989-08-18,2011-12-02,Toronto,Canada,john.40@google.com
+Maria Garcia 41,Microsoft,175 cm,1992-05-11,2014-09-23,New York,USA,maria.41@microsoft.com
+David Chen 42,Apple,186 cm,1970-12-08,1993-04-21,Paris,France,david.42@apple.com
+Sarah Jones 43,Amazon,168 cm,1985-07-14,2007-11-26,London,UK,sarah.43@amazon.com
+Michael Brown 44,Tesla,179 cm,1997-01-02,2019-05-16,Tokyo,Japan,michael.44@tesla.com
+Emily Davis 45,Netflix,170 cm,1980-08-21,2002-12-04,Berlin,Germany,emily.45@netflix.com
+James Wilson 46,Google,184 cm,1974-03-19,1996-07-31,Sydney,Australia,james.46@google.com
+Linda Martinez 47,Microsoft,176 cm,1986-10-05,2008-02-18,New York,USA,linda.47@microsoft.com
+Robert Taylor 48,Apple,167 cm,1993-12-12,2016-04-25,Paris,France,robert.48@apple.com
+Jennifer White 49,Amazon,187 cm,1978-01-08,2000-05-22,London,UK,jennifer.49@amazon.com
+John Smith 50,Tesla,173 cm,1983-06-24,2005-10-07,Tokyo,Japan,john.50@tesla.com
+Maria Garcia 51,Netflix,162 cm,1972-11-02,1995-03-17,Berlin,Germany,maria.51@netflix.com
+David Chen 52,Google,178 cm,1999-04-15,2021-08-28,Toronto,Canada,david.52@google.com
+Sarah Jones 53,Microsoft,164 cm,1984-09-09,2006-01-22,New York,USA,sarah.53@microsoft.com
+Michael Brown 54,Apple,182 cm,1977-12-20,1999-04-04,Paris,France,michael.54@apple.com
+Emily Davis 55,Amazon,173 cm,1996-03-11,2018-07-24,London,UK,emily.55@amazon.com
+James Wilson 56,Tesla,166 cm,1981-11-19,2004-03-02,Tokyo,Japan,james.56@tesla.com
+Linda Martinez 57,Netflix,188 cm,1975-01-12,1997-05-26,Berlin,Germany,linda.57@netflix.com
+Robert Taylor 58,Google,172 cm,1990-07-05,2012-11-17,Sydney,Australia,robert.58@google.com
+Jennifer White 59,Microsoft,161 cm,1986-08-24,2008-12-06,New York,USA,jennifer.59@microsoft.com
+John Smith 60,Apple,177 cm,1971-02-14,1993-06-29,Paris,France,john.60@apple.com
+Maria Garcia 61,Amazon,169 cm,1994-05-02,2016-09-14,London,UK,maria.61@amazon.com
+David Chen 62,Tesla,183 cm,1980-03-15,2002-07-28,Tokyo,Japan,david.62@tesla.com
+Sarah Jones 63,Netflix,174 cm,1976-08-09,1998-12-22,Berlin,Germany,sarah.63@netflix.com
+Michael Brown 64,Google,165 cm,1991-04-20,2013-08-03,Toronto,Canada,michael.64@google.com
+Emily Davis 65,Microsoft,189 cm,1985-01-25,2007-05-09,New York,USA,emily.65@microsoft.com
+James Wilson 66,Apple,171 cm,1972-06-12,1994-10-25,Paris,France,james.66@apple.com
+Linda Martinez 67,Amazon,181 cm,1999-12-22,2022-04-05,London,UK,linda.67@amazon.com
+Robert Taylor 68,Tesla,163 cm,1984-05-17,2006-09-30,Tokyo,Japan,robert.68@tesla.com
+Jennifer White 69,Netflix,175 cm,1978-02-05,2000-06-19,Berlin,Germany,jennifer.69@netflix.com
+John Smith 70,Google,186 cm,1993-09-18,2015-01-31,Sydney,Australia,john.70@google.com
+Maria Garcia 71,Microsoft,168 cm,1970-07-11,1992-11-23,New York,USA,maria.71@microsoft.com
+David Chen 72,Apple,179 cm,1987-10-08,2010-02-20,Paris,France,david.72@apple.com
+Sarah Jones 73,Amazon,170 cm,1995-12-14,2018-04-28,London,UK,sarah.73@amazon.com
+Michael Brown 74,Tesla,184 cm,1981-06-02,2003-10-15,Tokyo,Japan,michael.74@tesla.com
+Emily Davis 75,Netflix,176 cm,1974-11-21,1997-03-05,Berlin,Germany,emily.75@netflix.com
+James Wilson 76,Google,167 cm,1998-05-19,2020-09-30,Toronto,Canada,james.76@google.com
+Linda Martinez 77,Microsoft,187 cm,1983-01-05,2005-05-19,New York,USA,linda.77@microsoft.com
+Robert Taylor 78,Apple,173 cm,1979-08-12,2001-12-25,Paris,France,robert.78@apple.com
+Jennifer White 79,Amazon,162 cm,1996-09-08,2018-01-21,London,UK,jennifer.79@amazon.com
+John Smith 80,Tesla,178 cm,1985-03-24,2007-07-06,Tokyo,Japan,john.80@tesla.com
+Maria Garcia 81,Netflix,164 cm,1971-12-02,1994-04-15,Berlin,Germany,maria.81@netflix.com
+David Chen 82,Google,182 cm,1992-06-15,2014-10-28,Sydney,Australia,david.82@google.com
+Sarah Jones 83,Microsoft,173 cm,1973-10-09,1996-02-22,New York,USA,sarah.83@microsoft.com
+Michael Brown 84,Apple,166 cm,1999-01-20,2021-05-05,Paris,France,michael.84@apple.com
+Emily Davis 85,Amazon,188 cm,1982-08-11,2004-12-24,London,UK,emily.85@amazon.com
+James Wilson 86,Tesla,172 cm,1976-03-19,1998-07-31,Tokyo,Japan,james.86@tesla.com
+Linda Martinez 87,Netflix,161 cm,1991-05-12,2013-09-25,Berlin,Germany,linda.87@netflix.com
+Robert Taylor 88,Google,177 cm,1978-08-05,2000-12-18,Toronto,Canada,robert.88@google.com
+Jennifer White 89,Microsoft,169 cm,1995-02-24,2017-06-08,New York,USA,jennifer.89@microsoft.com
